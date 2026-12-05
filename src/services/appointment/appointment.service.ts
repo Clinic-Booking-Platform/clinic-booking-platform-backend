@@ -89,13 +89,13 @@ export const createAppointmentService = async (data: CreateAppointmentData) => {
         const maxNumber = Number(schedule.max_number);
         const scheduleId = Number(schedule.id);
 
-        // 3. Đếm số lịch hẹn đang hoạt động trong ca này (PENDING + CONFIRMED)
+        // 3. Đếm số lịch hẹn đang hoạt động trong ca này (PENDING + CONFIRMED + COMPLETED)
         const currentBookings = await tx.appointment.count({
             where: {
                 doctor_id: data.doctor_id,
                 date: appointmentDate,
                 time_type: data.time_type,
-                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
+                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED] },
                 deleted_at: null,
             },
         });
@@ -114,7 +114,7 @@ export const createAppointmentService = async (data: CreateAppointmentData) => {
                 doctor_id: data.doctor_id,
                 date: appointmentDate,
                 time_type: data.time_type,
-                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
+                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED] },
                 deleted_at: null,
             },
         });
@@ -192,6 +192,7 @@ export const bookAppointmentFromOrderService = async (data: BookFromOrderData) =
 
     const appointmentDate = new Date(`${data.date}T00:00:00.000Z`);
 
+    // Thực hiện toàn bộ quy trình kiểm tra và tạo lịch trong 1 Transaction duy nhất
     return await prisma.$transaction(async (tx) => {
         // 1. Lấy thông tin OrderDetail kèm Order
         const orderDetail = await tx.orderDetail.findUnique({
@@ -272,7 +273,7 @@ export const bookAppointmentFromOrderService = async (data: BookFromOrderData) =
                 doctor_id: data.doctor_id,
                 date: appointmentDate,
                 time_type: data.time_type,
-                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
+                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED] },
                 deleted_at: null,
             },
         });
@@ -288,7 +289,7 @@ export const bookAppointmentFromOrderService = async (data: BookFromOrderData) =
                 doctor_id: data.doctor_id,
                 date: appointmentDate,
                 time_type: data.time_type,
-                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
+                status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED] },
                 deleted_at: null,
             },
         });
