@@ -7,20 +7,29 @@ yarn-error.log*
 # Build output
 dist
 
-# Version control
+# Version control & CI/CD
 .git
 .gitignore
+.github
 
-# Environment variables & editor configs
+# Environment variables & secrets (tuyệt đối không đưa vào Docker build context)
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.crt
+
+# Editor & OS configs
 .vscode
 .idea
+.DS_Store
 
-# Temporary & Log files
+# Database dumps & temporary files
+*.sql
 *.log
 *.jsonl
 
-# Documentation
+# Documentation & API collections
 *.md
+*.postman_collection.json
