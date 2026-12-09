@@ -5,58 +5,59 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Cài đặt OpenSSL (cho Prisma) và build tools (cho bcrypt trên Alpine)
+# Cài đặt OpenSSL (cho Prisma) và build tools (cho native modules trên Alpine)
 RUN apk add --no-cache openssl python3 make g++
 
-# Copy danh sách thư viện
+# Copy package manifests và cài toàn bộ dependencies (bao gồm devDependencies để chạy tsc)
 COPY package*.json ./
-
-# Cài đặt toàn bộ dependencies (gồm cả devDependencies để lấy tsc)
 RUN npm ci
 
 # Copy schema Prisma và sinh Prisma Client
 COPY prisma ./prisma
 RUN npx prisma generate
 
-# Copy cấu hình TypeScript và toàn bộ mã nguồn
+# Copy cấu hình TypeScript và mã nguồn để biên dịch ra dist/
 COPY tsconfig.json ./
 COPY src ./src
-
-# Biên dịch TypeScript ra thư mục dist/
 RUN npm run build
 
 # ============================================================
-# Stage 2: Production Runner (Image siêu nhẹ cho production)
+# Stage 2: Production Runner (Image gọn nhẹ cho runtime)
 # ============================================================
 FROM node:20-alpine AS runner
 
 WORKDIR /app
 
-# Cài OpenSSL cho Prisma
+# Cài OpenSSL cho Prisma Engine
 RUN apk add --no-cache openssl
 
-# Thiết lập biến môi trường mặc định
+# Thiết lập biến môi trường mặc định không nhạy cảm (secrets truyền lúc chạy container)
 ENV NODE_ENV=production
 ENV PORT=8080
-# Lắng nghe trên 0.0.0.0 để container nhận được request từ máy ngoài
 ENV HOST_NAME=0.0.0.0
+ENV CHECKPOINT_DISABLE=1
 
-# Copy package files để cài production dependencies
+# Chỉ cài production dependencies
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 
-# Copy prisma schema và sinh Prisma Client cho môi trường runner
+# Copy schema Prisma và sinh Prisma Client cho môi trường Linux Alpine
 COPY prisma ./prisma
 RUN npx prisma generate
 
-# Lấy mã JavaScript đã biên dịch từ Stage 1
+# Copy kết quả biên dịch và tài nguyên runtime từ Stage 1 / repo
 COPY --from=builder /app/dist ./dist
-
-# Copy thư mục static assets (ảnh, uploads) và tài liệu Swagger
 COPY src/public ./src/public
 COPY src/swagger ./src/swagger
 
+# Chạy bằng non-root user để tăng bảo mật container
+RUN chown -R node:node /app
+USER node
+
 EXPOSE 8080
 
-# Tự động đẩy schema vào database và khởi chạy server
-CMD ["sh", "-c", "npx prisma db push && node dist/main.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8080/api-docs-json').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+# Đồng bộ schema (không generate lại) và khởi chạy server
+CMD ["sh", "-c", "npx prisma db push --skip-generate && node dist/main.js"]
