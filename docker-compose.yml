@@ -1,13 +1,13 @@
 services:
   # ============================================================
-  # Ứng dụng Backend Node.js (kết nối trực tiếp tới Aiven Cloud)
+  # Ứng dụng Backend Node.js (nạp biến môi trường từ .env lúc runtime)
   # ============================================================
   backend:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: clinic_backend
-    restart: always
+    restart: unless-stopped
     ports:
       - "8080:8080"
     env_file:
@@ -16,4 +16,4 @@ services:
       NODE_ENV: production
       PORT: 8080
       HOST_NAME: 0.0.0.0
-      # Biến DATABASE_URL sẽ được tự động nạp từ file .env
+      # Các biến bí mật (DATABASE_URL, JWT_SECRET, VNP_*, CLOUDINARY_*) được nạp từ file .env ở runtime
