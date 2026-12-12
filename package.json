@@ -12,7 +12,9 @@
   "type": "commonjs",
   "main": "dist/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "build": "tsc",
     "dev": "tsx watch ./src/main.ts",
     "start": "node ./dist/main.js"
@@ -57,12 +59,15 @@
     "@types/passport-local": "1.0.38",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
+    "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.0.3",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "4.2.0",
     "tsx": "^4.23.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "vitest-mock-extended": "^6.0.1"
   }
 }

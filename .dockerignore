@@ -33,3 +33,8 @@ dist
 # Documentation & API collections
 *.md
 *.postman_collection.json
+
+# Tests & coverage
+tests
+coverage
+vitest.config.mts
